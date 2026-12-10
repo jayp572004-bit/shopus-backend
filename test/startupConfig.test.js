@@ -10,7 +10,7 @@ const restoreEnvironment = (original) => {
   Object.assign(process.env, original);
 };
 
-test("startup configuration requires database, JWT, CORS, and Razorpay secrets in production", () => {
+test("startup configuration requires database, JWT, CORS, and Razorpay API keys in production", () => {
   const original = { ...process.env };
   process.env.NODE_ENV = "production";
   process.env.URL = "mongodb://127.0.0.1:27017/Ecommerce";
@@ -41,7 +41,9 @@ test("startup configuration rejects missing production variables without values"
       error.configNames.includes("URL") &&
       error.configNames.includes("JWT_SECRETKEY") &&
       error.configNames.includes("CORS_ORIGINS") &&
-      error.configNames.includes("RAZORPAY_WEBHOOK_SECRET"),
+      error.configNames.includes("RAZORPAY_KEY_ID") &&
+      error.configNames.includes("RAZORPAY_KEY_SECRET") &&
+      !error.configNames.includes("RAZORPAY_WEBHOOK_SECRET"),
   );
   restoreEnvironment(original);
 });

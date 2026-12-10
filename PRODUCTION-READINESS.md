@@ -14,11 +14,11 @@ Required in every production deployment:
 - `CORS_ORIGINS`: Exact comma-separated storefront/admin origins.
 - `RAZORPAY_KEY_ID`: Razorpay API key ID.
 - `RAZORPAY_KEY_SECRET`: Razorpay API key secret.
-- `RAZORPAY_WEBHOOK_SECRET`: Secret configured for the Razorpay webhook.
 
 Optional or feature-specific:
 
 - `JWT_EXPIRES_IN`: Defaults to `4d`.
+- `RAZORPAY_WEBHOOK_SECRET`: Optional; required only to receive and verify webhook events.
 - `MONGODB_DNS_SERVER`: DNS fallback for SRV resolution.
 - `GMAIL_USER` and `GMAIL_APP_PASSWORD`: Required only for email features.
 - `GEMINI_API_KEY` and `GEMINI_MODEL`: Required only for Gemini chatbot features.
@@ -33,8 +33,12 @@ Render does not read `./.env`. In the API web service, open
 - `CORS_ORIGINS`: the exact production storefront and admin origins, separated
   by commas, without paths. For example:
   `https://your-store.example,https://your-admin.example`.
-- `RAZORPAY_WEBHOOK_SECRET`: the signing secret configured for the webhook in
-  the Razorpay dashboard. This is separate from `RAZORPAY_KEY_SECRET`.
+`RAZORPAY_WEBHOOK_SECRET` is optional. Without it, the API still starts and
+checkout payment signatures continue to be verified with
+`RAZORPAY_KEY_SECRET`. The webhook endpoint returns `503` until a webhook
+signing secret is configured, so asynchronous webhook updates are not processed.
+If you enable webhooks, set the exact secret from the Razorpay dashboard; it is
+separate from `RAZORPAY_KEY_SECRET`.
 
 Save the changes and redeploy the API. Do not paste these values into source
 files or commit them. Configure the other required production variables listed
@@ -113,15 +117,18 @@ db.RazorpayWebhookEvents.getIndexes()
 
 ## Razorpay
 
-Configure a Razorpay webhook whose target is:
+Razorpay webhooks are optional for checkout. The backend verifies the checkout
+payment signature with `RAZORPAY_KEY_SECRET`. If webhook delivery is enabled,
+configure this endpoint:
 
 ```text
-https://api.example.com/api/payments/razorpay/webhook
+https://shopus-backend.onrender.com/api/payments/razorpay/webhook
 ```
 
-Set `RAZORPAY_WEBHOOK_SECRET` to the exact secret configured in the Razorpay
-dashboard. Test invalid signatures, replay, and captured/failed events only in
-Razorpay test mode. Do not perform live financial operations during deployment.
+Set `RAZORPAY_WEBHOOK_SECRET` to the same signing secret configured in Razorpay.
+Without it, webhook requests are rejected and asynchronous webhook updates are
+not processed. Test invalid signatures, replay, and captured/failed events only
+in Razorpay test mode. Do not perform live financial operations during deployment.
 
 ## Refund workflow
 
